@@ -96,7 +96,7 @@ The skill now works on every Echo on your account. You don't need to publish it.
 | "Alexa, ask my radio for previous station" | Plays the previous station in the same channel |
 | "Alexa, pause" / "Alexa, resume" | Live radio comes back live. Podcasts and other files carry on from where you paused |
 
-"Next" and "previous" follow the order on your page and go round at the ends. Only Alexa's built-in commands work without "ask my radio".
+"Next" and "previous" follow the order on your page and go round at the ends. Drag the dots on a channel to move it. Only Alexa's built-in commands work without "ask my radio".
 
 Short names that are spelled the way they sound work best. You only need to say part of it, such as "trini" for "Trini Mix Vibez Radio". If more than one matches, Alexa reads them out and you answer with the name or the number.
 

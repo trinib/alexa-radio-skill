@@ -145,6 +145,14 @@ export const addDocToFirestore = async (collectionName: string, doc: any) => {
   }
 }
 
+// Save the order of the channels, all at once. Throws if it can't.
+export const saveChannelOrder = async (uids: string[]) => {
+  const db = getFirestore();
+  const batch = writeBatch(db);
+  uids.forEach((uid, order) => batch.update(doc(db, "channels", uid), { order }));
+  await batch.commit();
+}
+
 /**
 * Get documents from a collection
 * @param {String} collectionName - name of the collection

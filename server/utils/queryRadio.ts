@@ -1,7 +1,7 @@
 import { signInServer } from "~~/server/utils/signInServer";
 import { initializeApp } from "firebase/app";
 import { getDocsFromFirestore, getDocFromFirestore, updateDocInFirestore, setDocInFirestore } from "~~/composables/useFirebase";
-import { getNextTrack, getFirstTrack, getNextChannelTrack, getPreviousTrack, getPreviousChannelTrack, getRandomTrack, findMatches, getMatchTrack, getUpdatedChannel, getOutputSpeech, getCurrentVersion } from "~~/composables/useRadio"
+import { getNextTrack, getFirstTrack, getNextChannelTrack, getPreviousTrack, getPreviousChannelTrack, getRandomTrack, findMatches, getMatchTrack, getUpdatedChannel, getOutputSpeech, getCurrentVersion, sortChannels } from "~~/composables/useRadio"
 import type { Match } from "~~/composables/useRadio"
 
 const MAX_CHOICES = 5;
@@ -190,11 +190,12 @@ const handleQuery = async (query: Query) => {
   });
   await signInServer(app);
 
-  const channels: any = await getDocsFromFirestore("channels");
+  const saved: any = await getDocsFromFirestore("channels");
   // the helper returns the error instead of throwing it
-  if (!Array.isArray(channels)) {
+  if (!Array.isArray(saved)) {
     return { speech: "I can't read your channels. Check the Firestore rules, the Firebase keys and the server sign-in." };
   }
+  const channels: any = sortChannels(saved);
   const responses: any = await getDocFromFirestore("alexa", "responses");
 
   if (query.launch) {

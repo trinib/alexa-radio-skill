@@ -1,5 +1,9 @@
 import { fuzzy, randomItem, filterArray } from "~~/composables/useUtils"
 
+// Your order from the site. Channels that were never moved go last.
+export const sortChannels = (channels: any[]) =>
+  [...channels].sort((a, b) => (a.order ?? Infinity) === (b.order ?? Infinity) ? 0 : (a.order ?? Infinity) - (b.order ?? Infinity))
+
 export const getNextTrack = (channels: [], token: string) => {
   if (!channels || !token) return
 

@@ -24,9 +24,14 @@
 
 			</div>
 			<div class="pb-12 text-left">
-				<div class="space-y-6">
-					<ChannelCard @edit="showModal($event)" v-for="channel in library" :channel="channel" />
-				</div>
+				<draggable :list="library" item-key="uid" handle=".channel-handle" :animation="150" class="space-y-6"
+					@start="isMoving = true" @end="saveOrder">
+					<template #item="{ element, index }">
+						<div>
+							<ChannelCard :channel="element" @edit="showModal($event)" @move="moveChannel(index, $event)" />
+						</div>
+					</template>
+				</draggable>
 			</div>
 		</div>
 
@@ -54,6 +59,7 @@ import { getFirestore, doc, onSnapshot, query, collection } from "firebase/fires
 import { IconXCircle, IconX, IconAlbum, IconBxAlbum, IconMenu, IconPlus } from "@iconify-prerendered/vue-bx";
 import { IconMusicBoxMultiple, IconPlusBoxMultiple, IconMusicNote, IconMusic } from "@iconify-prerendered/vue-mdi";
 
+import draggable from 'vuedraggable'
 import { useToast } from 'vue-toastification/dist/index.mjs'
 const toast = useToast();
 // console.log(useToast)
@@ -73,7 +79,7 @@ const { data: library, pending, error, refresh } = await useAsyncData(
 	async () => {
 		const channels = await getDocsFromFirestore("channels")
 		// the helper returns the error instead of throwing it
-		if (Array.isArray(channels)) return channels
+		if (Array.isArray(channels)) return sortChannels(channels)
 		showToast("Can't read your stations. Check the Firestore rules.")
 		return []
 	}
@@ -117,6 +123,35 @@ const updateChannel = async (channel) => {
 	showToast(`${channel.name} upated`)
 }
 
+// true from picking a channel up until its new place is saved
+const isMoving = ref(false)
+let lastSave = 0
+
+const saveOrder = async () => {
+	const thisSave = ++lastSave
+	isMoving.value = true
+	try {
+		await saveChannelOrder(library.value.map((channel) => channel.uid))
+	} catch (error) {
+		console.log(error)
+		showToast("Couldn't save the new order.")
+	}
+	// a later move is still being saved
+	if (thisSave !== lastSave) return
+	isMoving.value = false
+	refresh()
+}
+
+const moveChannel = async (index, step) => {
+	const to = index + step
+	if (to < 0 || to >= library.value.length) return
+	library.value.splice(to, 0, library.value.splice(index, 1)[0])
+	saveOrder()
+	// moving the card drops the focus, so put it back for the next key press
+	await nextTick()
+	document.querySelectorAll(".channel-handle")[to]?.focus()
+}
+
 const showToast = (msg) => {
 	toast(msg, {
 		timeout: 5000,
@@ -124,18 +159,14 @@ const showToast = (msg) => {
 	});
 }
 
+let stopWatching = () => { }
+onBeforeUnmount(() => stopWatching())
+
 onMounted(async () => {
 	const db = getFirestore();
 	const q = query(collection(db, "channels"));
-	let channels = []
-	onSnapshot(q, async (querySnapshot) => {
-		querySnapshot.forEach((doc) => {
-			channels.push(doc.data());
-		});
-		// console.log("Data: 	Updated", library.value);
-		library.value = channels;
-		refresh()
-	});
+	// reload when something changes, but not while a channel is being moved
+	stopWatching = onSnapshot(q, () => { if (!isMoving.value) refresh() });
 });
 </script>
 

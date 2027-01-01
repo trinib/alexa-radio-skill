@@ -8,6 +8,12 @@
         <IconShuffleVariant v-if="channel.shuffle" class="w-6 h-6 text-purple-300 opacity-30" />
       </div>
 
+      <div class="flex items-center space-x-3 shrink-0">
+      <button type="button" class="channel-handle opacity-40 hover:opacity-100 focus:opacity-100 cursor-grab touch-none"
+        :aria-label="`Move ${channel.name}. Drag, or press the up and down arrow keys.`" title="Drag to move"
+        @keydown.up.prevent="emit('move', -1)" @keydown.down.prevent="emit('move', 1)">
+        <IconDragVertical class="w-6 h-6" />
+      </button>
       <button @click.prevent="emit('edit', channel)" class="opacity-40 hover:opacity-100">
         <!-- <svg class="w-4 h-4 text-purple-400 transition-colors fill-current" viewBox="0 0 24 24">
           <path
@@ -15,6 +21,7 @@
         </svg> -->
         <IconEditBoxOutline class="w-6 h-6" />
       </button>
+      </div>
     </div>
     <div class="mt-2 space-y-2">
       <div v-for="station in channel.stations" class="w-full p-3 rounded bg-stone-800/80 ">
@@ -43,9 +50,9 @@
 </template>
 
 <script setup>
-import { IconMusicBoxMultiple, IconEditBoxOutline, IconShuffleVariant, IconHeadphones } from "@iconify-prerendered/vue-mdi";
+import { IconMusicBoxMultiple, IconEditBoxOutline, IconShuffleVariant, IconHeadphones, IconDragVertical } from "@iconify-prerendered/vue-mdi";
 const props = defineProps(["channel"])
-const emit = defineEmits(["edit"])
+const emit = defineEmits(["edit", "move"])
 
 const el = ref()
 
