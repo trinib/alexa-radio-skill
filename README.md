@@ -1,38 +1,124 @@
+# Alexa Jukebox
 
-To get started with the Alexa Radio Skill, you will need to set up Firebase, deploy the site on Vercel, and create the Alexa Skill. While these steps may sound complicated, they can easily be completed in about 5 minutes. Just follow the steps and click and copy as needed. Let's get started!
+Play your own radio stations and audio streams on an Echo. You manage the playlist on a web page and ask for stations by voice:
 
-## Setup Firebase
-Firebase enables data storage and authentication for our website and their free tier is very generous.
+> "Alexa, ask juke box to play blues"
 
-### Step 1 - Create New Firebase Project
+It runs on the free tiers of Firebase and Vercel. You don't need an AWS account.
 
-Create a new Firebase Project at [console.firebase.com](https://console.firebase.google.com/u/0/).
+```mermaid
+flowchart LR
+  E[Echo] --> A[Alexa skill]
+  A -->|/api/alexa| V[Your Vercel site]
+  B[Your browser] -->|add stations| V
+  V <--> F[(Firestore)]
+  E -.->|plays the stream| S[Radio station]
+```
 
+## What you need
 
-![Image description](https://dev-to-uploads.s3.amazonaws.com/uploads/articles/98dohx1yuhu3ignqymzb.png)
+- A Google account, for [Firebase](https://console.firebase.google.com)
+- A [Vercel](https://vercel.com) account
+- An [Amazon developer](https://developer.amazon.com/alexa/console/ask) account that uses **the same login as your Echo**
 
-### Step 2 - Create a Web app in your project
+## 1. Firebase
 
+1. Create a project in the [Firebase console](https://console.firebase.google.com). Use it only for this, because its database will be open.
+2. Add a **Web app** (the `</>` icon). Note the `apiKey` and `projectId` it shows you.
+3. Open **Firestore** and click **Create database**.
+4. Open the **Rules** tab, paste this and publish:
 
-![Image description](https://dev-to-uploads.s3.amazonaws.com/uploads/articles/hh64hfrmedjn032um9c0.png)
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /channels/{id} { allow read, write: if true; }
+    match /alexa/{id}    { allow read, write: if true; }
+  }
+}
+```
 
-![Image description](https://dev-to-uploads.s3.amazonaws.com/uploads/articles/pl2bx3re7b5ioj5ynojv.png)
+> **Warning:** the site has no login, so anyone who finds its address can see and change your playlist. Don't add private stream URLs, or any that contain a username, password or token.
 
-When you create a new Web app, Firebase will create credentials that you can use to access the app from your website. Note the API Key and Project ID, you'll need it when you deploy the website.
+## 2. Vercel
 
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Ftrinib%2Falexa-jukebox&env=FIREBASE_API_KEY,FIREBASE_PROJECT_ID&envDescription=Both%20are%20in%20Firebase%20under%20Project%20settings)
 
-![Image description](https://dev-to-uploads.s3.amazonaws.com/uploads/articles/ambkm2ul7gujgpkggktq.png)
+Click the button and enter your `apiKey` as `FIREBASE_API_KEY` and your `projectId` as `FIREBASE_PROJECT_ID`.
 
-### Step 3 - Create database
-We will be storing all our data in Firebase and that requires you to create a database. You don't need to add any data, just initialize it so Firebase will provision it for you.
+Or use the command line:
 
+```bash
+git clone https://github.com/trinib/alexa-jukebox
+cd alexa-jukebox
+npx vercel link
+npx vercel env add FIREBASE_API_KEY production
+npx vercel env add FIREBASE_PROJECT_ID production
+npx vercel --prod
+```
 
-![Image description](https://dev-to-uploads.s3.amazonaws.com/uploads/articles/4o678vt5m5taq0fo8vb7.png)
+Then open your site and add a channel with at least one station.
 
+Check that Alexa can reach it, using your own address:
 
-![Image description](https://dev-to-uploads.s3.amazonaws.com/uploads/articles/eca0hsy6xwyb4q3arhwc.png)
+```bash
+curl -X POST https://YOUR-SITE.vercel.app/api/alexa -d '{}'
+```
 
+`Not a valid Alexa request` is the right answer: the site is up, and it turns away anything that didn't come from Alexa.
 
+## 3. Alexa skill
 
+In the [Alexa developer console](https://developer.amazon.com/alexa/console/ask):
 
+1. Create a skill with a **Custom** model and your own hosting (**Provision your own**). Start from scratch, and pick the same English locale as your Echo.
+2. **Build > Interfaces:** turn on **Audio Player** and save.
+3. **Build > JSON Editor:** paste in [`alexa/interaction-model.json`](alexa/interaction-model.json) and save.
+4. **Build > Endpoint:** choose **HTTPS** and put `https://YOUR-SITE.vercel.app/api/alexa` in **Default Region**. For the certificate, choose the option that says your endpoint is a **sub-domain of a domain that has a wildcard certificate**. Save.
+5. Build the skill.
+6. **Test** tab: set testing to **Development**.
 
+The skill now works on every Echo on your account. You don't need to publish it.
+
+## Voice commands
+
+| Say | What happens |
+|---|---|
+| "Alexa, open juke box" | Plays the station you last paused, or the first one in a channel |
+| "Alexa, ask juke box to play *name*" | Plays that channel or station |
+| "Alexa, next" / "Alexa, previous" | Changes channel |
+| "Alexa, ask juke box for next station" | Plays the next station in the same channel |
+| "Alexa, ask juke box for previous station" | Plays the previous station in the same channel |
+| "Alexa, pause" / "Alexa, resume" | Live radio comes back live. Podcasts and other files carry on from where you paused |
+
+"Next" and "previous" follow the order on your page and go round at the ends. Only Alexa's built-in commands work without "ask juke box".
+
+Short names that are spelled the way they sound work best. Channel names are checked before station names, and every word you say has to be in the name.
+
+To use a different name from "juke box", change `invocationName` in the JSON Editor and build the skill again.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Alexa or `curl` gets a Vercel login page | Turn off **Deployment Protection** in the Vercel project settings |
+| "I can't read your channels" | Check the Firestore rules and both Firebase values, then redeploy |
+| "Sorry. I did not find..." | Listen to the name Alexa repeats back, then rename the station to match |
+| Alexa says the name but nothing plays | The stream must be public, `https` and on port 443, so links with `http://` or a port like `:8443` won't play. If the link looks right, the station may be down: look for `Playback failed` in the logs |
+| Anything else | Run `npx vercel logs https://YOUR-SITE.vercel.app` |
+
+## Optional
+
+- **Only accept your own skill:** add `ALEXA_SKILL_ID` in Vercel with the ID from the Alexa console (`amzn1.ask.skill...`), then redeploy.
+- **Run it on your computer:** put `FIREBASE_API_KEY` and `FIREBASE_PROJECT_ID` in a `.env` file, then run `npm install` and `npm run dev`. Use Node 24.
+
+## Credits
+
+Based on [alexa-radio-skill](https://github.com/balsimpson/alexa-radio-skill) by balsimpson. This version:
+
+- runs the skill on Vercel, because Amazon closed Alexa-hosted skills to new ones in December 2026
+- checks that every request really comes from Alexa
+- builds on a Node version that Vercel still supports
+- works on a fresh install, before any settings are saved
+- adds next and previous for channels and stations
+- always starts live radio live, instead of from a saved position

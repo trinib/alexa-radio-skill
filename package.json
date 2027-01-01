@@ -1,7 +1,7 @@
 {
   "private": true,
   "scripts": {
-    "build": "nuxt build",
+    "build": "nuxt build && node fix-vercel-runtime.mjs",
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
@@ -17,7 +17,12 @@
     "nuxt": "3.0.0"
   },
   "dependencies": {
+    "ask-sdk-core": "^2.14.0",
+    "ask-sdk-model": "^1.86.0",
     "vue-toastification": "^2.0.0-rc.5",
     "vuedraggable": "^4.1.0"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

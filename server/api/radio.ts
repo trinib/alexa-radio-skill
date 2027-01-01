@@ -1,6 +1,6 @@
 import { initializeApp } from "firebase/app";
 import { getDocsFromFirestore, getDocFromFirestore, updateDocInFirestore, setDocInFirestore } from "~~/composables/useFirebase";
-import { getNextTrack, getRandomTrack, searchTrack, getUpdatedChannel, getOutputSpeech, getStation } from "~~/composables/useRadio"
+import { getNextTrack, getFirstTrack, getNextChannelTrack, getPreviousTrack, getPreviousChannelTrack, getRandomTrack, searchTrack, getUpdatedChannel, getOutputSpeech, getCurrentVersion } from "~~/composables/useRadio"
 
 const searchTrackHandler = (searchTerm: string, channels: [], responses: []) => {
   let track = searchTrack(searchTerm, channels);
@@ -32,9 +32,28 @@ const nextTrackHandler = (channels: [], queue: string, responses: []) => {
   }
 }
 
+// The next station in the same channel, going back to its first one after the last
+const skipHandler = (channels: any, token: string, responses: any) => ({
+  track: getNextTrack(channels, token) || getFirstTrack(channels, token),
+  speech: getOutputSpeech(responses, "next_playing")
+})
+
+const nextChannelHandler = (channels: any, token: string, responses: any) => ({
+  track: getNextChannelTrack(channels, token),
+  speech: getOutputSpeech(responses, "next_playing")
+})
+
+// No speech here, so Alexa says "Now playing" instead of "Next is"
+const previousHandler = (channels: any, token: string) => ({ track: getPreviousTrack(channels, token) })
+const previousChannelHandler = (channels: any, token: string) => ({ track: getPreviousChannelTrack(channels, token) })
+
 const stopTrackHandler = async (channels: [], stopTrack: string, offset: number, responses: []) => {
+  // the channel or station may have been renamed or deleted while it was playing
+  if (!getCurrentVersion({ channel: stopTrack.split("::")[0], name: stopTrack.split("::")[1] }, channels)) {
+    return { speech: getOutputSpeech(responses, "stop_playing") };
+  }
   let channelToUpdate = getUpdatedChannel(stopTrack, offset, channels);
-  let station = getStation(stopTrack.split("::")[1], channels);
+  let station = channelToUpdate.recentlyPlayed;
 
   let updateRes = await updateDocInFirestore("channels", channelToUpdate.uid, channelToUpdate);
   let setRes = await setDocInFirestore("alexa", "recentlyPlayed", {
@@ -54,7 +73,7 @@ const stopTrackHandler = async (channels: [], stopTrack: string, offset: number,
 }
 
 const launchTrackHandler = async (channels: [], responses: []) => {
-  const recentlyPlayed = await getDocFromFirestore("alexa", "recentlyPlayed");
+  const recentlyPlayed = getCurrentVersion(await getDocFromFirestore("alexa", "recentlyPlayed"), channels);
   // if alexa/reventlyPlayed is populated, resume it
   if (channels.length > 0) {
     if (recentlyPlayed) {
@@ -81,11 +100,11 @@ const launchTrackHandler = async (channels: [], responses: []) => {
 }
 
 const resumeTrackHandler = async (channels: [], responses: []) => {
-  const recentlyPlayed = await getDocFromFirestore("alexa", "recentlyPlayed");
+  const recentlyPlayed = getCurrentVersion(await getDocFromFirestore("alexa", "recentlyPlayed"), channels);
   // if alexa/reventlyPlayed is populated, resume it
   if (recentlyPlayed) {
     return {
-      recentlyPlayed,
+      track: recentlyPlayed,
       speech: getOutputSpeech(responses, "launch")
     };
   } else {
@@ -115,11 +134,38 @@ const logPlaybackStatus = (status: string) => {
 }
 
 
+// A saved position only makes sense for a file. Live radio has no length and can't be skipped forward.
+const isLive = async (url: string) => {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 2500);
+  try {
+    const { headers } = await globalThis.fetch(url, { signal: stop.signal });
+    return !headers.get("content-length") || /mpegurl|scpls/i.test(headers.get("content-type") || "");
+  } catch {
+    return true;
+  } finally {
+    clearTimeout(timer);
+    stop.abort();
+  }
+};
+
 export default defineEventHandler(async (event) => {
+  const result: any = await handleQuery(event);
+  if (result?.track?.url && Number(result.track.offset) > 0 && (await isLive(result.track.url))) {
+    return { ...result, track: { ...result.track, offset: 0 } };
+  }
+  return result;
+});
+
+const handleQuery = async (event: any) => {
   interface Query {
     launch?: string;
     search?: string;
     queue?: string;
+    skip?: string;
+    nextChannel?: string;
+    previous?: string;
+    previousChannel?: string;
     resume?: string;
     stop?: string;
     playback?: string;
@@ -134,22 +180,31 @@ export default defineEventHandler(async (event) => {
   });
 
   const channels: any = await getDocsFromFirestore("channels");
+  // the helper returns the error instead of throwing it
+  if (!Array.isArray(channels)) {
+    return { speech: "I can't read your channels. Check the Firestore rules and the Firebase keys." };
+  }
   const responses: any = await getDocFromFirestore("alexa", "responses");
 
   if (query.launch) {
     return launchTrackHandler(channels, responses);
   } else if (query.search) {
     return searchTrackHandler(query.search, channels, responses);
+  } else if (query.skip) {
+    return skipHandler(channels, query.skip, responses);
+  } else if (query.nextChannel) {
+    return nextChannelHandler(channels, query.nextChannel, responses);
+  } else if (query.previous) {
+    return previousHandler(channels, query.previous);
+  } else if (query.previousChannel) {
+    return previousChannelHandler(channels, query.previousChannel);
   } else if (query.queue) {
     return nextTrackHandler(channels, query.queue, responses);
   } else if (query.resume) {
     return resumeTrackHandler(channels, responses);
   } else if (query.stop) {
-    return stopTrackHandler(channels, query.stop, query.offset || 0, responses);
+    return stopTrackHandler(channels, query.stop, Number(query.offset) || 0, responses);
   } else if (query.playback) {
     logPlaybackStatus(query.playback);
   }
-});
-
-
-
+};

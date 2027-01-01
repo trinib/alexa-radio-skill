@@ -7,3 +7,12 @@ node_modules
 .env
 .DS_Store
 dist
+.vercel
+.env*
+
+*.patch
+/prepare-repo.sh
+/index.js
+/interaction-model.json
+/stream-proxy.js
+/fyah_digital.py

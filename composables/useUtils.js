@@ -4,6 +4,10 @@ export const fuzzy = (items, key) => {
   return (query) => {
     let words = query.toLowerCase().split(" ");
 
+    // "Rock" should find "Rock" before "Classic Rock"
+    let exact = items.filter((item) => item[key].toLowerCase() === query.toLowerCase());
+    if (exact.length) return exact;
+
     return items.filter((item) => {
       let normalizedTerm = item[key].toLowerCase();
 

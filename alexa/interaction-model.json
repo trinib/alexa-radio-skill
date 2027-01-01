@@ -1,0 +1,138 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "juke box",
+      "intents": [
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NavigateHomeIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.PauseIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.ResumeIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NextIntent",
+          "samples": []
+        },
+        {
+          "name": "PlayMediaIntent",
+          "slots": [
+            {
+              "name": "SEARCH_TERM",
+              "type": "AMAZON.RadioChannel"
+            }
+          ],
+          "samples": [
+            "to play {SEARCH_TERM}",
+            "for {SEARCH_TERM}",
+            "play {SEARCH_TERM}",
+            "play some {SEARCH_TERM}",
+            "read me {SEARCH_TERM}"
+          ]
+        },
+        {
+          "name": "NextChannelIntent",
+          "slots": [],
+          "samples": [
+            "next channel",
+            "for next channel",
+            "for the next channel",
+            "play next channel",
+            "play the next channel",
+            "to play the next channel",
+            "go to the next channel",
+            "to go to the next channel",
+            "change channel",
+            "to change channel",
+            "change the channel",
+            "to change the channel",
+            "skip channel",
+            "to skip this channel"
+          ]
+        },
+        {
+          "name": "NextStationIntent",
+          "slots": [],
+          "samples": [
+            "next station",
+            "for next station",
+            "for the next station",
+            "play next station",
+            "play the next station",
+            "to play the next station",
+            "go to the next station",
+            "to go to the next station",
+            "change station",
+            "to change station",
+            "change the station",
+            "to change the station",
+            "skip station",
+            "to skip this station"
+          ]
+        },
+        {
+          "name": "AMAZON.PreviousIntent",
+          "samples": []
+        },
+        {
+          "name": "PreviousChannelIntent",
+          "slots": [],
+          "samples": [
+            "previous channel",
+            "for previous channel",
+            "for the previous channel",
+            "play previous channel",
+            "play the previous channel",
+            "to play the previous channel",
+            "go to the previous channel",
+            "to go to the previous channel",
+            "go back a channel",
+            "to go back a channel",
+            "last channel",
+            "for the last channel"
+          ]
+        },
+        {
+          "name": "PreviousStationIntent",
+          "slots": [],
+          "samples": [
+            "previous station",
+            "for previous station",
+            "for the previous station",
+            "play previous station",
+            "play the previous station",
+            "to play the previous station",
+            "go to the previous station",
+            "to go to the previous station",
+            "go back a station",
+            "to go back a station",
+            "last station",
+            "for the last station"
+          ]
+        }
+      ],
+      "types": []
+    }
+  }
+}

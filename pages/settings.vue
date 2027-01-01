@@ -53,7 +53,14 @@ const nextPlayingRepsonses = ref([])
 const helpRepsonses = ref([])
 
 onMounted(async () => {
-  responses.value = await getDocFromFirestore("alexa", "responses")
+  const saved = await getDocFromFirestore("alexa", "responses")
+  // nothing is saved on a fresh install, and the form only shows once this has a value
+  responses.value = {
+    now_playing: saved?.now_playing || ["Now playing"],
+    stop_playing: saved?.stop_playing || ["Goodbye!"],
+    next_playing: saved?.next_playing || ["Next is"],
+    help: saved?.help || ["Ask me to play a station"],
+  }
   ogData.value = responses.value;
   nowPlayingRepsonses.value = responses.value.now_playing || ["Now playing"]
   stopPlayingRepsonses.value = responses.value.stop_playing || ["Goodbye!"]
