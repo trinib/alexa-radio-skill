@@ -1,5 +1,7 @@
 // https://v3.nuxtjs.org/api/configuration/nuxt.config
 export default defineNuxtConfig({
+    // pages run only in your browser, where you are signed in
+    ssr: false,
     app: {
         head: {
           title: 'Alexa Radio',

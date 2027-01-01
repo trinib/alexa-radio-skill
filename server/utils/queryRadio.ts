@@ -1,3 +1,4 @@
+import { signInServer } from "~~/server/utils/signInServer";
 import { initializeApp } from "firebase/app";
 import { getDocsFromFirestore, getDocFromFirestore, updateDocInFirestore, setDocInFirestore } from "~~/composables/useFirebase";
 import { getNextTrack, getFirstTrack, getNextChannelTrack, getPreviousTrack, getPreviousChannelTrack, getRandomTrack, searchTrack, getUpdatedChannel, getOutputSpeech, getCurrentVersion } from "~~/composables/useRadio"
@@ -149,40 +150,42 @@ const isLive = async (url: string) => {
   }
 };
 
-export default defineEventHandler(async (event) => {
-  const result: any = await handleQuery(event);
+// Not a public address: only the Alexa endpoint calls this
+export const queryRadio = async (query: Record<string, any>): Promise<any> => {
+  const result: any = await handleQuery(query);
   if (result?.track?.url && Number(result.track.offset) > 0 && (await isLive(result.track.url))) {
     return { ...result, track: { ...result.track, offset: 0 } };
   }
   return result;
-});
+};
 
-const handleQuery = async (event: any) => {
-  interface Query {
-    launch?: string;
-    search?: string;
-    queue?: string;
-    skip?: string;
-    nextChannel?: string;
-    previous?: string;
-    previousChannel?: string;
-    resume?: string;
-    stop?: string;
-    playback?: string;
-    offset?: number;
-  }
-  const query = getQuery(event) as Query;
+interface Query {
+  launch?: string;
+  search?: string;
+  queue?: string;
+  skip?: string;
+  nextChannel?: string;
+  previous?: string;
+  previousChannel?: string;
+  resume?: string;
+  stop?: string;
+  playback?: string;
+  offset?: number;
+}
+
+const handleQuery = async (query: Query) => {
   const config = useRuntimeConfig();
 
   const app = initializeApp({
     apiKey: config.private.FIREBASE_API_KEY,
     projectId: config.private.FIREBASE_PROJECT_ID,
   });
+  await signInServer(app);
 
   const channels: any = await getDocsFromFirestore("channels");
   // the helper returns the error instead of throwing it
   if (!Array.isArray(channels)) {
-    return { speech: "I can't read your channels. Check the Firestore rules and the Firebase keys." };
+    return { speech: "I can't read your channels. Check the Firestore rules, the Firebase keys and the server sign-in." };
   }
   const responses: any = await getDocFromFirestore("alexa", "responses");
 

@@ -9,6 +9,7 @@
           <NuxtLink to="/help">
             <IconBxHelpCircle class="w-12 h-12 transition hover:text-purple-600" />
           </NuxtLink>
+          <button v-if="signedIn" type="button" class="font-semibold hover:text-purple-600" @click="signOut">Sign out</button>
           <NuxtLink to="/settings">
             <IconCog class="w-12 h-12 transition hover:-rotate-12 hover:text-purple-600" />
           </NuxtLink>
@@ -21,6 +22,15 @@
 
 <script setup>
 import { IconRadio, IconCog, IconBxHelpCircle } from "@iconify-prerendered/vue-bx";
+import { getAuth, onAuthStateChanged } from "firebase/auth";
+
+const signedIn = ref(false);
+onMounted(() => onAuthStateChanged(getAuth(), (user) => { signedIn.value = !!user; }));
+// A full reload, so nothing from this session stays on the page
+const signOut = async () => {
+  await getAuth().signOut();
+  window.location.href = "/signin";
+};
 </script>
 
 <style>

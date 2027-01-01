@@ -1,8 +1,9 @@
 // The Alexa skill. Alexa posts every request here, so no Lambda is needed.
 import Alexa from "ask-sdk-core";
+import { queryRadio } from "~~/server/utils/queryRadio";
 import { verifyAlexaRequest } from "~~/server/utils/verifyAlexaRequest";
 
-const callRadio = (query: Record<string, any>): Promise<any> => $fetch("/api/radio", { query });
+const callRadio = queryRadio;
 
 const tokenOf = (track: any) => `${track.channel}::${track.name}`;
 const intentIs = (input: any, ...names: string[]) =>

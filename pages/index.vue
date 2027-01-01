@@ -70,7 +70,13 @@ const stationCount = ref(0)
 
 const { data: library, pending, error, refresh } = await useAsyncData(
 	'library',
-	() => $fetch('/api/library')
+	async () => {
+		const channels = await getDocsFromFirestore("channels")
+		// the helper returns the error instead of throwing it
+		if (Array.isArray(channels)) return channels
+		showToast("Can't read your stations. Check the Firestore rules.")
+		return []
+	}
 )
 
 const showModal = (val) => {

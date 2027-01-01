@@ -23,28 +23,31 @@ flowchart LR
 
 ## 1. Firebase
 
-1. Create a project in the [Firebase console](https://console.firebase.google.com). Use it only for this, because its database will be open.
+1. Create a project in the [Firebase console](https://console.firebase.google.com). Use it only for this.
 2. Add a **Web app** (the `</>` icon). Note the `apiKey` and `projectId` it shows you.
 3. Open **Firestore** and click **Create database**.
-4. Open the **Rules** tab, paste this and publish:
+4. Open **Authentication**, click **Get started** and turn on **Email/Password**.
+5. In **Authentication > Users**, click **Add user** and choose an email and a strong password that you use nowhere else. Copy the **User UID** it shows.
+6. Go back to **Firestore > Rules**, paste this with your own UID, and publish:
 
 ```
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /channels/{id} { allow read, write: if true; }
-    match /alexa/{id}    { allow read, write: if true; }
+    match /{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == 'YOUR-USER-UID';
+    }
   }
 }
 ```
 
-> **Warning:** the site has no login, so anyone who finds its address can see and change your playlist. Don't add private stream URLs, or any that contain a username, password or token.
+Only that user can now see or change your stations.
 
 ## 2. Vercel
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Ftrinib%2Falexa-radio-skill&env=FIREBASE_API_KEY,FIREBASE_PROJECT_ID&envDescription=Both%20are%20in%20Firebase%20under%20Project%20settings)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Ftrinib%2Falexa-radio-skill&env=FIREBASE_API_KEY,FIREBASE_PROJECT_ID,FIREBASE_EMAIL,FIREBASE_PASSWORD&envDescription=See%20step%201%20of%20the%20README)
 
-Click the button and enter your `apiKey` as `FIREBASE_API_KEY` and your `projectId` as `FIREBASE_PROJECT_ID`.
+Click the button and enter your `apiKey` as `FIREBASE_API_KEY` and your `projectId` as `FIREBASE_PROJECT_ID`. `FIREBASE_EMAIL` and `FIREBASE_PASSWORD` are the user you added in step 1. Alexa's requests use them to read your stations.
 
 Or use the command line:
 
@@ -54,10 +57,12 @@ cd alexa-radio-skill
 npx vercel link
 npx vercel env add FIREBASE_API_KEY production
 npx vercel env add FIREBASE_PROJECT_ID production
+npx vercel env add FIREBASE_EMAIL production
+npx vercel env add FIREBASE_PASSWORD production
 npx vercel --prod
 ```
 
-Then open your site and add a channel with at least one station.
+Then open your site, sign in and add a channel with at least one station.
 
 Check that Alexa can reach it, using your own address:
 
@@ -125,7 +130,7 @@ If Alexa opens something else, such as a built-in radio service, pick a more unu
 | Problem | Fix |
 |---|---|
 | Alexa or `curl` gets a Vercel login page | Turn off **Deployment Protection** in the Vercel project settings |
-| "I can't read your channels" | Check the Firestore rules and both Firebase values, then redeploy |
+| "I can't read your channels" | Check the UID in the Firestore rules and all four Firebase values, then redeploy. `Server sign-in failed` in the logs means the email or password is wrong |
 | "Sorry. I did not find..." | Listen to the name Alexa repeats back, then rename the station to match |
 | Alexa says the name but nothing plays | The stream must be public, `https` and on port 443, so links with `http://` or a port like `:8443` won't play. If the link looks right, the station may be down: look for `Playback failed` in the logs |
 | Anything else | Run `npx vercel logs https://YOUR-SITE.vercel.app` |
@@ -133,7 +138,7 @@ If Alexa opens something else, such as a built-in radio service, pick a more unu
 ## Optional
 
 - **Only accept your own skill:** add `ALEXA_SKILL_ID` in Vercel with the ID from the Alexa console (`amzn1.ask.skill...`), then redeploy.
-- **Run it on your computer:** put `FIREBASE_API_KEY` and `FIREBASE_PROJECT_ID` in a `.env` file, then run `npm install` and `npm run dev`. Use Node 24.
+- **Run it on your computer:** put the four `FIREBASE_` values in a `.env` file, then run `npm install` and `npm run dev`. Use Node 24.
 
 ## Credits
 
@@ -142,6 +147,7 @@ Based on [alexa-radio-skill](https://github.com/balsimpson/alexa-radio-skill) by
 - runs the skill on Vercel, because Amazon closed Alexa-hosted skills to new ones in December 2026
 - checks that every request really comes from Alexa
 - builds on a Node version that Vercel still supports
+- has a login, so only you can see or change your stations
 - works on a fresh install, before any settings are saved
 - adds next and previous for channels and stations
 - always starts live radio live, instead of from a saved position
