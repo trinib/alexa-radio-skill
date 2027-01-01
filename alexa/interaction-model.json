@@ -1,7 +1,7 @@
 {
   "interactionModel": {
     "languageModel": {
-      "invocationName": "juke box",
+      "invocationName": "my radio",
       "intents": [
         {
           "name": "AMAZON.CancelIntent",
