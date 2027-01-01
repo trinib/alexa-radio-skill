@@ -48,7 +48,8 @@
             "for {SEARCH_TERM}",
             "play {SEARCH_TERM}",
             "play some {SEARCH_TERM}",
-            "read me {SEARCH_TERM}"
+            "read me {SEARCH_TERM}",
+            "{SEARCH_TERM}"
           ]
         },
         {
@@ -130,9 +131,84 @@
             "last station",
             "for the last station"
           ]
+        },
+        {
+          "name": "ChooseIntent",
+          "slots": [
+            {
+              "name": "CHOICE",
+              "type": "CHOICE"
+            }
+          ],
+          "samples": [
+            "{CHOICE}",
+            "{CHOICE} one",
+            "the {CHOICE} one",
+            "the {CHOICE}",
+            "number {CHOICE}",
+            "option {CHOICE}",
+            "play number {CHOICE}",
+            "play the {CHOICE} one"
+          ]
         }
       ],
-      "types": []
+      "types": [
+        {
+          "name": "CHOICE",
+          "values": [
+            {
+              "id": "1",
+              "name": {
+                "value": "first",
+                "synonyms": [
+                  "one",
+                  "1"
+                ]
+              }
+            },
+            {
+              "id": "2",
+              "name": {
+                "value": "second",
+                "synonyms": [
+                  "two",
+                  "2"
+                ]
+              }
+            },
+            {
+              "id": "3",
+              "name": {
+                "value": "third",
+                "synonyms": [
+                  "three",
+                  "3"
+                ]
+              }
+            },
+            {
+              "id": "4",
+              "name": {
+                "value": "fourth",
+                "synonyms": [
+                  "four",
+                  "4"
+                ]
+              }
+            },
+            {
+              "id": "5",
+              "name": {
+                "value": "fifth",
+                "synonyms": [
+                  "five",
+                  "5"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   }
 }

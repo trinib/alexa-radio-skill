@@ -12,7 +12,12 @@ const intentIs = (input: any, ...names: string[]) =>
 // & and < in a station name would break Alexa's speech markup
 const say = (text: string) => Alexa.escapeXmlCharacters(text);
 
-const playResponse = (input: any, { track, speech }: any) => {
+const playResponse = (input: any, { track, speech, choices }: any) => {
+  if (choices) {
+    // keep listening, and remember the list for the answer
+    input.attributesManager.setSessionAttributes({ choices });
+    return input.responseBuilder.speak(say(speech)).reprompt("Say the name or the number.").getResponse();
+  }
   if (!track || !track.url) {
     return input.responseBuilder.speak(say(speech || "I found nothing to play.")).getResponse();
   }
@@ -28,11 +33,22 @@ const LaunchHandler = {
   handle: async (input: any) => playResponse(input, await callRadio({ launch: "1" })),
 };
 
+// "the second one" as 2, or undefined
+const ORDER = [["1", "one", "first"], ["2", "two", "second"], ["3", "three", "third"], ["4", "four", "fourth"], ["5", "five", "fifth"]];
+const pickFrom = (said: string) => {
+  const words = said.toLowerCase().replace(/[^a-z0-9 ]/g, "").split(" ").filter((w) => !["the", "number", "option", "play"].includes(w));
+  if (words.length === 2 && words[1] === "one") words.pop();
+  if (words.length !== 1) return;
+  return ORDER.findIndex((names) => names.includes(words[0].replace(/^(\d)(st|nd|rd|th)$/, "$1"))) + 1 || undefined;
+};
+
 const PlayHandler = {
-  canHandle: (input: any) => intentIs(input, "PlayMediaIntent"),
+  canHandle: (input: any) => intentIs(input, "PlayMediaIntent", "ChooseIntent"),
   async handle(input: any) {
-    const search = Alexa.getSlotValue(input.requestEnvelope, "SEARCH_TERM");
-    return playResponse(input, await callRadio(search ? { search } : { launch: "1" }));
+    const slot = Alexa.getIntentName(input.requestEnvelope) === "ChooseIntent" ? "CHOICE" : "SEARCH_TERM";
+    const search = Alexa.getSlotValue(input.requestEnvelope, slot);
+    const { choices } = input.attributesManager.getSessionAttributes();
+    return playResponse(input, await callRadio(search ? { search, choices, pick: pickFrom(search) } : { launch: "1" }));
   },
 };
 

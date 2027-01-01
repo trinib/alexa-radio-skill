@@ -98,7 +98,7 @@ The skill now works on every Echo on your account. You don't need to publish it.
 
 "Next" and "previous" follow the order on your page and go round at the ends. Only Alexa's built-in commands work without "ask my radio".
 
-Short names that are spelled the way they sound work best. Channel names are checked before station names, and every word you say has to be in the name.
+Short names that are spelled the way they sound work best. You only need to say part of it, such as "trini" for "Trini Mix Vibez Radio". If more than one matches, Alexa reads them out and you answer with the name or the number.
 
 ## Change the name you say to Alexa
 

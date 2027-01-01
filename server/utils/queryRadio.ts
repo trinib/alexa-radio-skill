@@ -1,21 +1,27 @@
 import { signInServer } from "~~/server/utils/signInServer";
 import { initializeApp } from "firebase/app";
 import { getDocsFromFirestore, getDocFromFirestore, updateDocInFirestore, setDocInFirestore } from "~~/composables/useFirebase";
-import { getNextTrack, getFirstTrack, getNextChannelTrack, getPreviousTrack, getPreviousChannelTrack, getRandomTrack, searchTrack, getUpdatedChannel, getOutputSpeech, getCurrentVersion } from "~~/composables/useRadio"
+import { getNextTrack, getFirstTrack, getNextChannelTrack, getPreviousTrack, getPreviousChannelTrack, getRandomTrack, findMatches, getMatchTrack, getUpdatedChannel, getOutputSpeech, getCurrentVersion } from "~~/composables/useRadio"
+import type { Match } from "~~/composables/useRadio"
 
-const searchTrackHandler = (searchTerm: string, channels: [], responses: []) => {
-  let track = searchTrack(searchTerm, channels);
+const MAX_CHOICES = 5;
 
-  if (track) {
-    return {
-      track,
-      speech: getOutputSpeech(responses, "now_playing")
-    };
-  } else {
-    return {
-      speech: `Sorry. I did not find ${searchTerm}!`
-    };
+// "choices" is the list Alexa just read out, when this is the answer to "which one?"
+const searchTrackHandler = (searchTerm: string, channels: any[], responses: any, choices?: Match[], pick?: number) => {
+  let matches: Match[] = choices ? findMatches(searchTerm, channels, choices) : [];
+  if (!matches.length && choices && pick && choices[pick - 1]) matches = [choices[pick - 1]];
+  if (!matches.length) matches = findMatches(searchTerm, channels);
+
+  if (!matches.length) return { speech: `Sorry. I did not find ${searchTerm}!` };
+  if (matches.length === 1) {
+    const track = getMatchTrack(matches[0], channels);
+    return track ? { track, speech: getOutputSpeech(responses, "now_playing") } : { speech: `Sorry. I did not find ${searchTerm}!` };
   }
+
+  const list = matches.slice(0, MAX_CHOICES);
+  const names = list.map((m, i) => `${i + 1}, ${m.station ?? m.channel}.`).join(" ");
+  const count = matches.length > MAX_CHOICES ? `I found ${matches.length}. The first ${MAX_CHOICES} are:` : `I found ${matches.length}:`;
+  return { choices: list, speech: `${count} ${names} Which one?` };
 }
 
 const nextTrackHandler = (channels: [], queue: string, responses: []) => {
@@ -162,6 +168,8 @@ export const queryRadio = async (query: Record<string, any>): Promise<any> => {
 interface Query {
   launch?: string;
   search?: string;
+  choices?: Match[];
+  pick?: number;
   queue?: string;
   skip?: string;
   nextChannel?: string;
@@ -192,7 +200,7 @@ const handleQuery = async (query: Query) => {
   if (query.launch) {
     return launchTrackHandler(channels, responses);
   } else if (query.search) {
-    return searchTrackHandler(query.search, channels, responses);
+    return searchTrackHandler(query.search, channels, responses, query.choices, query.pick);
   } else if (query.skip) {
     return skipHandler(channels, query.skip, responses);
   } else if (query.nextChannel) {

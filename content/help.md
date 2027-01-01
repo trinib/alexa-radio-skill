@@ -14,7 +14,7 @@ Stream URLs must be public, start with `https` and use port 443. Addresses endin
 
 ## Names that work well
 
-Short names that are spelled the way they sound work best. Channel names are checked before station names, and every word you say has to be in the name.
+Short names that are spelled the way they sound work best. You only need to say part of it, such as "trini" for "Trini Mix Vibez Radio". If more than one matches, Alexa reads them out and you answer with the name or the number.
 
 ## Setup
 
