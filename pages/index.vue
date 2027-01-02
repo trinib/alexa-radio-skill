@@ -23,6 +23,13 @@
 				</button>
 
 			</div>
+			<div class="flex flex-wrap items-center gap-x-6 gap-y-2 px-3 pb-6 font-semibold text-purple-300">
+				<NuxtLink to="/find" class="hover:underline">Find stations</NuxtLink>
+				<NuxtLink to="/import" class="hover:underline">Import / export</NuxtLink>
+				<button type="button" :disabled="checking" class="hover:underline disabled:opacity-60" @click="checkStations(true)">
+					{{ checking ? "Checking links..." : "Check links again" }}
+				</button>
+			</div>
 			<div class="pb-12 text-left">
 				<draggable :list="library" item-key="uid" handle=".channel-handle" :animation="150" class="space-y-6"
 					@start="isMoving = true" @end="saveOrder">
@@ -43,6 +50,10 @@
 					<IconPlus /><span class="ml-3">Add
 						Channel</span>
 				</button>
+				<div class="mt-6 space-x-6 font-semibold text-purple-300">
+					<NuxtLink to="/find" class="hover:underline">Find stations</NuxtLink>
+					<NuxtLink to="/import" class="hover:underline">Import</NuxtLink>
+				</div>
 			</div>
 		</div>
 
@@ -85,6 +96,11 @@ const { data: library, pending, error, refresh } = await useAsyncData(
 	}
 )
 
+const { checking, checkAll } = useStationCheck()
+const checkStations = (again) => checkAll((library.value || []).flatMap((c) => c.stations.map((s) => s.url)), again)
+// test new links as soon as they are added
+watch(library, () => checkStations(false), { immediate: true })
+
 const showModal = (val) => {
 	// console.log(val)
 	channelToEdit.value = val;
@@ -110,7 +126,7 @@ const deleteChannel = async (id) => {
 	isModalActive.value = !isModalActive.value;
 	isSaving.value = false;
 	refresh()
-	// showToast(`${channel.name} upated`)
+	// showToast(`${channel.name} updated`)
 }
 
 const updateChannel = async (channel) => {
@@ -120,7 +136,7 @@ const updateChannel = async (channel) => {
 	refresh()
 	isModalActive.value = !isModalActive.value;
 	isSaving.value = false;
-	showToast(`${channel.name} upated`)
+	showToast(`${channel.name} updated`)
 }
 
 // true from picking a channel up until its new place is saved

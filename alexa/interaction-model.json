@@ -150,6 +150,54 @@
             "play number {CHOICE}",
             "play the {CHOICE} one"
           ]
+        },
+        {
+          "name": "ListStationsIntent",
+          "slots": [],
+          "samples": [
+            "list my stations",
+            "list stations",
+            "to list my stations",
+            "list my channels",
+            "to list my channels",
+            "what stations do i have",
+            "what stations i have",
+            "what channels do i have",
+            "what are my stations",
+            "for my stations",
+            "to read my stations",
+            "read my stations"
+          ]
+        },
+        {
+          "name": "MoreIntent",
+          "slots": [],
+          "samples": [
+            "more",
+            "say more",
+            "keep going",
+            "read more",
+            "the rest"
+          ]
+        },
+        {
+          "name": "WhatSongIntent",
+          "slots": [],
+          "samples": [
+            "what's playing",
+            "what is playing",
+            "what song is this",
+            "what song is playing",
+            "what's this song",
+            "what is this song",
+            "what's the name of this song",
+            "what is the name of this song",
+            "who sings this",
+            "who is singing",
+            "for the song name",
+            "the song name",
+            "what's on"
+          ]
         }
       ],
       "types": [

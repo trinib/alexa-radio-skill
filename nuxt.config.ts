@@ -4,9 +4,19 @@ export default defineNuxtConfig({
     ssr: false,
     app: {
         head: {
-          title: 'Alexa Radio',
+          title: 'My Radio',
           meta: [
             { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+            // lets a phone put the site on its home screen and open it like an app
+            { name: 'theme-color', content: '#15131f' },
+            { name: 'mobile-web-app-capable', content: 'yes' },
+            { name: 'apple-mobile-web-app-capable', content: 'yes' },
+            { name: 'apple-mobile-web-app-title', content: 'My Radio' },
+          ],
+          link: [
+            { rel: 'manifest', href: '/manifest.webmanifest' },
+            { rel: 'icon', type: 'image/png', href: '/icon-192.png' },
+            { rel: 'apple-touch-icon', href: '/icon-180.png' },
           ],
         }
       },

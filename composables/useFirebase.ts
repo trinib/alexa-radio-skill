@@ -1,3 +1,5 @@
+import { planAdd } from "~~/composables/usePlaylistFile"
+import type { Entry } from "~~/composables/usePlaylistFile"
 import { initializeApp } from "firebase/app";
 import {
   getAuth,
@@ -143,6 +145,19 @@ export const addDocToFirestore = async (collectionName: string, doc: any) => {
     console.log('firebase-error', error);
     return error;
   }
+}
+
+// Add stations from the directory or a file, all at once. New channels go to the bottom. Throws if it can't.
+export const addEntries = async (channels: any[], entries: Entry[]) => {
+  const db = getFirestore();
+  const batch = writeBatch(db);
+  const { created, changed } = planAdd(channels, entries);
+  const stations = new Map(changed.map((c) => [c.uid, c.stations]));
+  channels.forEach(({ uid }, order) => {
+    batch.update(doc(db, "channels", uid), stations.has(uid) ? { order, stations: stations.get(uid) } : { order });
+  });
+  created.forEach((channel, i) => batch.set(doc(collection(db, "channels")), { ...channel, order: channels.length + i }));
+  await batch.commit();
 }
 
 // Save the order of the channels, all at once. Throws if it can't.

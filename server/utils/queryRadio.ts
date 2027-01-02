@@ -1,7 +1,8 @@
 import { signInServer } from "~~/server/utils/signInServer";
+import { songTitle } from "~~/server/utils/songTitle";
 import { initializeApp } from "firebase/app";
 import { getDocsFromFirestore, getDocFromFirestore, updateDocInFirestore, setDocInFirestore } from "~~/composables/useFirebase";
-import { getNextTrack, getFirstTrack, getNextChannelTrack, getPreviousTrack, getPreviousChannelTrack, getRandomTrack, findMatches, getMatchTrack, getUpdatedChannel, getOutputSpeech, getCurrentVersion, sortChannels } from "~~/composables/useRadio"
+import { getNextTrack, getFirstTrack, getNextChannelTrack, getPreviousTrack, getPreviousChannelTrack, getRandomTrack, findMatches, getMatchTrack, getUpdatedChannel, getOutputSpeech, getCurrentVersion, sortChannels, listNames } from "~~/composables/useRadio"
 import type { Match } from "~~/composables/useRadio"
 
 const MAX_CHOICES = 5;
@@ -22,6 +23,30 @@ const searchTrackHandler = (searchTerm: string, channels: any[], responses: any,
   const names = list.map((m, i) => `${i + 1}, ${m.station ?? m.channel}.`).join(" ");
   const count = matches.length > MAX_CHOICES ? `I found ${matches.length}. The first ${MAX_CHOICES} are:` : `I found ${matches.length}:`;
   return { choices: list, speech: `${count} ${names} Which one?` };
+}
+
+const PAGE = 8;
+
+const listHandler = (channels: any[], from: number) => {
+  const names = listNames(channels);
+  if (!names.length) return { speech: "You have no stations yet. Add some on your site." };
+  const start = from < names.length ? from : 0;
+  const end = start + PAGE;
+  const intro = start ? "" : `You have ${names.length} ${names.length === 1 ? "station" : "stations"}. `;
+  const more = end < names.length;
+  return {
+    speech: `${intro}${names.slice(start, end).join(". ")}. Say a name to play it${more ? ", or say more" : ""}.`,
+    listFrom: more ? end : 0,
+  };
+}
+
+const songHandler = async (channels: any[], token: string) => {
+  const [channel, name] = token.split("::");
+  const station = getCurrentVersion({ channel, name }, channels);
+  if (!station) return { speech: "I don't know what's playing. Play one of your stations first." };
+  const title = await songTitle(station.url);
+  if (!title || title.toLowerCase() === name.toLowerCase()) return { speech: `${name} isn't sending song names right now.` };
+  return { speech: `${name} is playing ${title.replace(/ [-–] /g, ", ")}.` };
 }
 
 const nextTrackHandler = (channels: [], queue: string, responses: []) => {
@@ -170,6 +195,8 @@ interface Query {
   search?: string;
   choices?: Match[];
   pick?: number;
+  list?: number;
+  song?: string;
   queue?: string;
   skip?: string;
   nextChannel?: string;
@@ -202,6 +229,10 @@ const handleQuery = async (query: Query) => {
     return launchTrackHandler(channels, responses);
   } else if (query.search) {
     return searchTrackHandler(query.search, channels, responses, query.choices, query.pick);
+  } else if (query.list !== undefined) {
+    return listHandler(channels, query.list);
+  } else if (query.song) {
+    return songHandler(channels, query.song);
   } else if (query.skip) {
     return skipHandler(channels, query.skip, responses);
   } else if (query.nextChannel) {

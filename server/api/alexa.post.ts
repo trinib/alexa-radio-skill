@@ -12,7 +12,11 @@ const intentIs = (input: any, ...names: string[]) =>
 // & and < in a station name would break Alexa's speech markup
 const say = (text: string) => Alexa.escapeXmlCharacters(text);
 
-const playResponse = (input: any, { track, speech, choices }: any) => {
+const playResponse = (input: any, { track, speech, choices, listFrom }: any) => {
+  if (listFrom !== undefined) {
+    input.attributesManager.setSessionAttributes({ listFrom });
+    return input.responseBuilder.speak(say(speech)).reprompt("Which one should I play?").getResponse();
+  }
   if (choices) {
     // keep listening, and remember the list for the answer
     input.attributesManager.setSessionAttributes({ choices });
@@ -49,6 +53,25 @@ const PlayHandler = {
     const search = Alexa.getSlotValue(input.requestEnvelope, slot);
     const { choices } = input.attributesManager.getSessionAttributes();
     return playResponse(input, await callRadio(search ? { search, choices, pick: pickFrom(search) } : { launch: "1" }));
+  },
+};
+
+const ListHandler = {
+  canHandle: (input: any) => intentIs(input, "ListStationsIntent", "MoreIntent"),
+  async handle(input: any) {
+    const more = Alexa.getIntentName(input.requestEnvelope) === "MoreIntent";
+    const from = more ? input.attributesManager.getSessionAttributes().listFrom || 0 : 0;
+    return playResponse(input, await callRadio({ list: from }));
+  },
+};
+
+// The radio pauses while Alexa answers, then carries on by itself
+const SongHandler = {
+  canHandle: (input: any) => intentIs(input, "WhatSongIntent"),
+  async handle(input: any) {
+    const player = input.requestEnvelope.context.AudioPlayer || {};
+    const { speech } = player.token ? await callRadio({ song: player.token }) : { speech: "Nothing is playing." };
+    return input.responseBuilder.speak(say(speech)).withShouldEndSession(true).getResponse();
   },
 };
 
@@ -148,7 +171,7 @@ const ErrorHandler = {
 };
 
 const skill = Alexa.SkillBuilders.custom()
-  .addRequestHandlers(LaunchHandler, PlayHandler, ResumeHandler, NextStationHandler, NextChannelHandler,
+  .addRequestHandlers(LaunchHandler, PlayHandler, ListHandler, SongHandler, ResumeHandler, NextStationHandler, NextChannelHandler,
     PreviousStationHandler, PreviousChannelHandler, StopHandler,
     HelpHandler, AudioEventHandler, SilentHandler)
   .addErrorHandlers(ErrorHandler)

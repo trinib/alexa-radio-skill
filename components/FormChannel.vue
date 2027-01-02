@@ -27,6 +27,8 @@
         </label>
         <input @keypress.enter="addStation(stationName, stationURL)" class="form-input" type="text"
           placeholder="Enter channel name" v-model="item.name" />
+        <label class="block mt-3 mb-1 text-sm" for="channel-nicknames">Nicknames you can also say, with commas between (optional)</label>
+        <input id="channel-nicknames" class="form-input" type="text" placeholder="the gospel one, church" v-model="channelNicknames" />
       </div>
 
       <div class="p-2 px-3 pt-4 mt-3 transition-opacity border-t border-stone-600"
@@ -71,6 +73,8 @@
                   <div class="w-10/12 shrink-0">
                     <div class="text-xl font-semibold tracking-wide break-words">{{ element.name }}</div>
                     <div class="w-full text-sm break-words">{{ element.url }}</div>
+                    <input class="mt-2 form-input" type="text" :aria-label="`Nicknames for ${element.name}`" placeholder="Nicknames (optional)"
+                      :value="(element.nicknames || []).join(', ')" @change="element.nicknames = toNicknames($event.target.value)" />
                   </div>
 
                   <div class="flex flex-col justify-between space-y-1 shrink-0">
@@ -167,6 +171,7 @@ const emit = defineEmits([
 
 const stationName = ref("")
 const stationURL = ref("")
+const channelNicknames = ref((props.item.nicknames || []).join(", "))
 const addedStations = ref(props.item.stations || [])
 const isShuffleOn = ref(props.item.shuffle || false)
 
@@ -174,7 +179,8 @@ const addChannel = (channel) => {
   const data = {
     name: channel.name,
     stations: addedStations.value,
-    shuffle: isShuffleOn.value
+    shuffle: isShuffleOn.value,
+    nicknames: toNicknames(channelNicknames.value)
   }
 
   emit("add", data)
@@ -185,7 +191,8 @@ const updateChannel = (channel) => {
     uid: channel.uid,
     name: channel.name,
     stations: addedStations.value,
-    shuffle: isShuffleOn.value
+    shuffle: isShuffleOn.value,
+    nicknames: toNicknames(channelNicknames.value)
   }
 
   emit("update", data)

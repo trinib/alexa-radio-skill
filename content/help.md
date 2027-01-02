@@ -6,6 +6,17 @@
 - **"Alexa, ask my radio for next station"** (or **previous station**) stays in the same channel.
 - **"Alexa, pause"** and **"Alexa, resume"** work too. Live radio comes back live.
 
+- **"Alexa, ask my radio what stations do I have"** reads them out. Say **"more"** for the rest.
+- **"Alexa, ask my radio what song is this"** works if the station sends song names.
+
+## Station links
+
+Green works on Alexa. Amber plays, but not on Alexa. Red isn't playing right now.
+
+## Nicknames
+
+Edit a channel to give it, or a station in it, other names you want to say.
+
 ## Adding stations
 
 Click **Add Channel** on the home page. A channel is a group of stations.

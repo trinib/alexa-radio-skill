@@ -95,6 +95,8 @@ The skill now works on every Echo on your account. You don't need to publish it.
 | "Alexa, ask my radio for next station" | Plays the next station in the same channel |
 | "Alexa, ask my radio for previous station" | Plays the previous station in the same channel |
 | "Alexa, pause" / "Alexa, resume" | Live radio comes back live. Podcasts and other files carry on from where you paused |
+| "Alexa, ask my radio what stations do I have" | Reads your stations out, eight at a time. Say "more" for the rest |
+| "Alexa, ask my radio what song is this" | Says the song, if the station sends song names |
 
 "Next" and "previous" follow the order on your page and go round at the ends. Drag the dots on a channel to move it. Only Alexa's built-in commands work without "ask my radio".
 
@@ -124,6 +126,15 @@ Rules for the name:
 - A two-word name can't include "the", "a", "an", "for", "to" or "of".
 
 If Alexa opens something else, such as a built-in radio service, pick a more unusual name. You don't need to change anything on Vercel or Firebase.
+
+## On the site
+
+- **Listen:** press play next to any station.
+- **Link check:** green works on Alexa, amber plays but not on Alexa, red isn't playing. Results are kept for half an hour.
+- **Find stations:** search by name, style or country, listen, then add.
+- **Nicknames:** edit a channel to add other names you want to say.
+- **Import / export:** load an `.m3u` file, or download a backup of your list.
+- **Phone icon:** open the site on your phone and choose **Add to Home Screen** in the browser menu.
 
 ## Troubleshooting
 

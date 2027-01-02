@@ -115,12 +115,18 @@ export const findMatches = (query: string, channels: any[], only?: Match[]): Mat
     ...usable.map((c) => ({ channel: c.name })),
     ...usable.flatMap((c) => c.stations.map((s: any) => ({ channel: c.name, station: s.name }))),
   ]
+  // a channel or station goes by its name and any nicknames
+  const namesOf = (m: Match): string[] => {
+    const channel = channels.find((c) => c.name == m.channel)
+    const item = m.station === undefined ? channel : channel?.stations.find((s: any) => s.name == m.station)
+    return [m.station ?? m.channel, ...(item?.nicknames || [])]
+  }
   const said = wordsOf(query)
   const short = said.filter((w) => !FILLER.includes(w))
 
   for (const words of short.length && short.length < said.length ? [said, short] : [said]) {
-    const levels = all.map((m) => matchLevel(words, m.station ?? m.channel))
-    const best = Math.min(...levels.filter(Boolean))
+    const levels = all.map((m) => Math.min(...namesOf(m).map((name) => matchLevel(words, name) || Infinity)))
+    const best = Math.min(...levels)
     if (!Number.isFinite(best)) continue
     const found = all.filter((_, i) => levels[i] === best)
     const names = new Set<string>()
@@ -134,6 +140,11 @@ export const findMatches = (query: string, channels: any[], only?: Match[]): Mat
   }
   return []
 }
+
+// One name for everything you can ask for: the channel, or each station if it has several
+export const listNames = (channels: any[]): string[] => [...new Set<string>(
+  channels.flatMap((c) => !c.stations?.length ? [] : c.stations.length === 1 ? [c.name] : c.stations.map((s: any) => s.name))
+)]
 
 // What to play for a match: that station, or for a channel the last one played, a random one or the first
 export const getMatchTrack = (match: Match, channels: any[]) => {

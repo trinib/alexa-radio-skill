@@ -5,6 +5,7 @@
         <div class="mr-2 text-2xl font-bold text-gray-400">{{ channel.name }}
 
         </div>
+        <div v-if="channel.nicknames?.length" class="mr-2 text-sm text-stone-400">also {{ channel.nicknames.join(", ") }}</div>
         <IconShuffleVariant v-if="channel.shuffle" class="w-6 h-6 text-purple-300 opacity-30" />
       </div>
 
@@ -24,7 +25,9 @@
       </div>
     </div>
     <div class="mt-2 space-y-2">
-      <div v-for="station in channel.stations" class="w-full p-3 rounded bg-stone-800/80 ">
+      <div v-for="station in channel.stations" class="flex items-center w-full p-3 space-x-3 rounded bg-stone-800/80 ">
+        <PlayButton :url="station.url" :name="station.name" />
+        <div class="flex-1 min-w-0">
         <div class="flex flex-col items-start w-full sm:flex-row">
           <div class="flex items-center text-xl font-semibold tracking-wide text-gray-400 break-words">{{
             station.name
@@ -43,7 +46,10 @@
 
           <!-- <pre>{{ station }}</pre> -->
         </div>
+        <div v-if="station.nicknames?.length" class="text-sm text-stone-400">also {{ station.nicknames.join(", ") }}</div>
         <div class="text-sm text-gray-600 break-words">{{ station.url }}</div>
+        <StationStatus :check="checks[station.url]" />
+        </div>
       </div>
     </div>
   </div>
@@ -53,6 +59,8 @@
 import { IconMusicBoxMultiple, IconEditBoxOutline, IconShuffleVariant, IconHeadphones, IconDragVertical } from "@iconify-prerendered/vue-mdi";
 const props = defineProps(["channel"])
 const emit = defineEmits(["edit", "move"])
+
+const { checks } = useStationCheck()
 
 const el = ref()
 
