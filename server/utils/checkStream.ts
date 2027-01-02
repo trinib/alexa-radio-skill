@@ -1,9 +1,9 @@
 // ok: playing, and Alexa can play it. alexa: playing, but not for Alexa. dead: not playing.
 export interface StreamCheck { state: "ok" | "alexa" | "dead"; detail: string }
 
+// Amazon's rules also ask for port 443, but Echos do play https links on other ports
 const alexaProblem = (url: URL) => {
   if (url.protocol !== "https:") return "Alexa can't play http links";
-  if (url.port) return `Alexa can't play links with a port (:${url.port})`;
 };
 
 const reason = (error: any) => {

@@ -1,7 +1,7 @@
 import { getAuth } from "firebase/auth";
 
 const KEEP_MS = 30 * 60 * 1000;
-const STORE = "station-checks";
+const STORE = "station-checks-2";
 
 // Results of testing each link, by link. Kept for half an hour so the page doesn't test them all every time.
 export const useStationCheck = () => {

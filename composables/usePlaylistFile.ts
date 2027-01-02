@@ -20,9 +20,7 @@ export const webLink = (text: any): string | undefined => {
 export const linkProblem = (link: string): string | undefined => {
   const url = webLink(link)
   if (!url) return "Not a valid link"
-  const { protocol, port } = new URL(url)
-  if (protocol !== "https:") return "Alexa can't play http links"
-  if (port) return `Alexa can't play links with a port (:${port})`
+  if (new URL(url).protocol !== "https:") return "Alexa can't play http links"
 }
 
 const readM3u = (text: string): Entry[] => {

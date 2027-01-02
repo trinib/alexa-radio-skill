@@ -23,7 +23,7 @@ Click **Add Channel** on the home page. A channel is a group of stations.
 
 Drag the dots on a channel to move it. "Alexa, next" follows the same order.
 
-Stream URLs must be public, start with `https` and use port 443. Addresses ending in something like `:8443` won't play.
+Stream URLs must be public and start with `https`.
 
 ## Names that work well
 

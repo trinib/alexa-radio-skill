@@ -143,7 +143,7 @@ If Alexa opens something else, such as a built-in radio service, pick a more unu
 | Alexa or `curl` gets a Vercel login page | Turn off **Deployment Protection** in the Vercel project settings |
 | "I can't read your channels" | Check the UID in the Firestore rules and all four Firebase values, then redeploy. `Server sign-in failed` in the logs means the email or password is wrong |
 | "Sorry. I did not find..." | Listen to the name Alexa repeats back, then rename the station to match |
-| Alexa says the name but nothing plays | The stream must be public, `https` and on port 443, so links with `http://` or a port like `:8443` won't play. If the link looks right, the station may be down: look for `Playback failed` in the logs |
+| Alexa says the name but nothing plays | The stream must be public and `https`, so links with `http://` won't play. If the link looks right, the station may be down: look for `Playback failed` in the logs |
 | Anything else | Run `npx vercel logs https://YOUR-SITE.vercel.app` |
 
 ## Optional
