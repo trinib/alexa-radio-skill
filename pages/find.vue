@@ -2,7 +2,7 @@
   <div class="max-w-xl px-3 py-8 mx-auto">
     <h1 class="text-2xl font-bold text-purple-100 font-arvo">Find stations</h1>
     <form class="flex mt-4 space-x-2" role="search" @submit.prevent="search">
-      <input v-model="words" type="search" aria-label="Station, style or country" placeholder="soca, gospel, Trinidad..."
+      <input v-model="words" type="search" aria-label="Station name, style or country" placeholder="Station name, style or country"
         class="flex-1 min-w-0 px-3 py-2 border rounded bg-stone-900 border-stone-600 text-stone-200 focus:outline-none focus:border-violet-400" />
       <button type="submit" :disabled="busy || !words.trim()"
         class="px-4 py-2 font-semibold rounded bg-purple-900 text-stone-200 hover:bg-purple-700 disabled:opacity-50">
@@ -15,7 +15,11 @@
     </label>
 
     <p v-if="message" role="status" class="mt-6">{{ message }}</p>
-    <ul class="mt-6 space-y-3">
+    <p v-if="results.length" role="status" class="mt-6 text-sm text-stone-400">
+      {{ matches.length }} {{ matches.length === 1 ? "station" : "stations" }} found<span v-if="hidden">.
+        {{ hidden }} more {{ hidden === 1 ? "is" : "are" }} hidden because Alexa can't play {{ hidden === 1 ? "its link" : "their links" }}</span>
+    </p>
+    <ul class="mt-4 space-y-3">
       <li v-for="station in shown" :key="station.url" class="flex items-center p-3 space-x-3 rounded bg-stone-800/80">
         <PlayButton :url="station.url" :name="station.name" />
         <div class="flex-1 min-w-0">
@@ -28,6 +32,10 @@
           class="px-3 py-1 font-semibold border rounded shrink-0 border-purple-500 text-purple-300 hover:bg-purple-900 disabled:opacity-50">Add</button>
       </li>
     </ul>
+    <button v-if="matches.length > shown.length" type="button" @click="showing += PAGE"
+      class="w-full px-4 py-2 mt-4 font-semibold rounded bg-purple-900 text-stone-200 hover:bg-purple-700">
+      Show {{ Math.min(PAGE, matches.length - shown.length) }} more
+    </button>
     <p v-if="shown.length" class="mt-6 text-sm text-stone-400">Station list from Radio Browser, which anyone can edit, so listen before you add.</p>
   </div>
 </template>
@@ -36,7 +44,7 @@
 import { useToast } from "vue-toastification/dist/index.mjs";
 
 const toast = useToast();
-const SERVERS = ["https://de1.api.radio-browser.info", "https://de2.api.radio-browser.info", "https://fi1.api.radio-browser.info", "https://all.api.radio-browser.info"];
+const PAGE = 50;
 
 const words = ref("");
 const onlyAlexa = ref(true);
@@ -46,7 +54,11 @@ const message = ref("");
 const results = ref([]);
 const have = ref(new Set());
 
-const shown = computed(() => results.value.filter((s) => !onlyAlexa.value || !linkProblem(s.url)).slice(0, 60));
+const showing = ref(PAGE);
+
+const matches = computed(() => results.value.filter((s) => !onlyAlexa.value || !linkProblem(s.url)));
+const hidden = computed(() => results.value.length - matches.value.length);
+const shown = computed(() => matches.value.slice(0, showing.value));
 
 const loadHave = async () => {
   const channels = await getDocsFromFirestore("channels");
@@ -56,48 +68,23 @@ const loadHave = async () => {
 };
 onMounted(loadHave);
 
-const ask = async (params) => {
-  const query = new URLSearchParams({ hidebroken: "true", limit: "60", order: "votes", reverse: "true", ...params });
-  let failure;
-  for (const server of SERVERS) {
-    const stop = new AbortController();
-    const timer = setTimeout(() => stop.abort(), 8000);
-    try {
-      const res = await fetch(`${server}/json/stations/search?${query}`, { signal: stop.signal });
-      if (res.ok) return await res.json();
-      failure = new Error(res.status);
-    } catch (error) {
-      failure = error;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-  throw failure;
-};
-
 const search = async () => {
   const text = words.value.trim();
-  if (!text) return;
+  if (!text || busy.value) return;
   busy.value = true;
   message.value = "";
   results.value = [];
-  // the same words can be a name, a style or a country
-  const answers = await Promise.allSettled([ask({ name: text }), ask({ tag: text.toLowerCase() }), ask({ country: text })]);
-  busy.value = false;
-  if (answers.every((a) => a.status === "rejected")) {
+  showing.value = PAGE;
+  try {
+    const { stations, complete } = await searchStations(text);
+    if (!stations.length) message.value = `Nothing found for "${text}". Check the spelling, or try fewer words.`;
+    else if (!complete) message.value = "No station matches all of those words. These are the closest.";
+    results.value = stations;
+  } catch (error) {
+    console.log(error);
     message.value = "The station list isn't answering. Try again in a minute.";
-    return;
   }
-  const found = new Map();
-  for (const x of answers.flatMap((a) => (a.status === "fulfilled" && Array.isArray(a.value) ? a.value : []))) {
-    const [entry] = readPlaylist(`#EXTINF:-1,${String(x.name || "").replace(/\s+/g, " ")}\n${String(x.url_resolved || x.url || "").trim()}`);
-    if (!entry || found.has(entry.url)) continue;
-    const info = [x.country, x.codec !== "UNKNOWN" && x.codec, x.bitrate > 0 && `${x.bitrate} kbps`].filter(Boolean).join(" · ");
-    found.set(entry.url, { name: entry.name, url: entry.url, info });
-  }
-  results.value = [...found.values()];
-  if (!results.value.length) message.value = `Nothing found for "${text}". Try one word, or part of the name.`;
-  else if (!shown.value.length) message.value = `Found ${results.value.length}, but Alexa can't play any of them. Untick the box to see them.`;
+  busy.value = false;
 };
 
 const add = async (station) => {
